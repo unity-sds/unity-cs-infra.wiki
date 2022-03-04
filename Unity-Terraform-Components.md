@@ -33,6 +33,9 @@ resource "aws_key_pair" "deployer" {
 
 ## Storage
 
+You can attach extra disks but invariably its easier to increase the root volume size.
+In the example below /dev/sda1 is the root disk and 50 is 50 Gigabytes. If you don't increase the root size, the default Linux drive size is 8GB.
+
 ## Networking
 
 ## Example
@@ -44,20 +47,83 @@ resource "aws_instance" "unity-ec2-instance" {
   key_name = var.ami_key_pair_name
   #security_groups = ["${aws_security_group.ingress-all-test.id}"]
   vpc_security_group_ids = [aws_security_group.ingress-all-test.id]
-  tags = {
-    Name = var.ami_name
-    Deployment = "unity-demo"
-  }
   ebs_block_device {
     device_name = "/dev/sda1"
     volume_size = 50
   }
-  subnet_id = aws_subnet.subnet-uno.id
 }
 ```
 
 # OpenSearch
 
+```
+resource "aws_elasticsearch_domain" "unity-sample" {
+  domain_name           = "unityexample"
+  elasticsearch_version = "7.10"
+
+  cluster_config {
+    instance_type = "i2.xlarge.elasticsearch"
+    instance_count = 2
+    zone_awareness_enabled = true
+    zone_awareness_config {
+      availability_zone_count = 2
+    }
+  }
+  vpc_options {
+    subnet_ids = [
+      aws_subnet.subnet-uno.id,
+      aws_subnet.subnet-two.id,
+    ]
+
+    security_group_ids = [aws_security_group.es.id]
+  }
+
+  ebs_options {
+    ebs_enabled = false
+  }
+  advanced_security_options {
+    enabled = true
+    internal_user_database_enabled = true
+    master_user_options {
+      master_user_name = "unitymaster"
+      master_user_password = "Un1typa$$word"
+    }
+  }
+
+  domain_endpoint_options {
+    enforce_https = true
+    tls_security_policy = "Policy-Min-TLS-1-2-2019-07"
+  }
+  node_to_node_encryption {
+    enabled = true
+  }
+  encrypt_at_rest {
+    enabled = true
+  }
+  access_policies = <<CONFIG
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Action": "es:*",
+            "Principal": "*",
+            "Effect": "Allow",
+            "Resource": "arn:aws:es:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:domain/unityexample/*"
+        }
+    ]
+}
+CONFIG
+  tags = {
+    Domain = "unity"
+    Deployment = "unity-demo"
+  }
+}
+
+data "aws_region" "current" {}
+
+data "aws_caller_identity" "current" {}
+
+```
 # MemoryDB
 
 # Kubernetes
