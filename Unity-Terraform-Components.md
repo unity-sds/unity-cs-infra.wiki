@@ -117,4 +117,22 @@ data "aws_caller_identity" "current" {}
 ```
 # MemoryDB
 
+MemoryDB is a Redis compatible database created by Amazon. 
+
+## Example
+```
+resource "aws_memorydb_cluster" "unity-db-sample" {
+  acl_name                 = "open-access"
+  name                     = "unity-cluster"
+  node_type                = "db.t4g.small"
+  num_shards               = 2
+  security_group_ids       = [aws_security_group.redis_sg.id]
+  snapshot_retention_limit = 7
+  subnet_group_name        = aws_memorydb_subnet_group.example.name
+}
+
+resource "aws_memorydb_subnet_group" "example" {
+  name       = "my-subnet-group"
+}
+```
 # Kubernetes
