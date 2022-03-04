@@ -56,6 +56,10 @@ resource "aws_instance" "unity-ec2-instance" {
 
 # OpenSearch
 
+AWS uses an Elasticsearch fork called Opensearch. There are earlier versions of Elasticserch available on the platform up to version 7.10 after that they switch to Opensearch, which is compatible but requires you to use the Opensearch drivers due to political fallout from the fork decision.
+
+## Example
+
 ```
 resource "aws_elasticsearch_domain" "unity-sample" {
   domain_name           = "unityexample"
@@ -70,11 +74,6 @@ resource "aws_elasticsearch_domain" "unity-sample" {
     }
   }
   vpc_options {
-    subnet_ids = [
-      aws_subnet.subnet-uno.id,
-      aws_subnet.subnet-two.id,
-    ]
-
     security_group_ids = [aws_security_group.es.id]
   }
 
@@ -84,10 +83,6 @@ resource "aws_elasticsearch_domain" "unity-sample" {
   advanced_security_options {
     enabled = true
     internal_user_database_enabled = true
-    master_user_options {
-      master_user_name = "unitymaster"
-      master_user_password = "Un1typa$$word"
-    }
   }
 
   domain_endpoint_options {
@@ -113,10 +108,6 @@ resource "aws_elasticsearch_domain" "unity-sample" {
     ]
 }
 CONFIG
-  tags = {
-    Domain = "unity"
-    Deployment = "unity-demo"
-  }
 }
 
 data "aws_region" "current" {}
